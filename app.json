@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "pricedrop-app",
+    "name": "PriceDrop",
     "slug": "pricedrop-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,13 +8,28 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.okay575.pricedrop"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      }
+        "backgroundColor": "#EE4D2D"
+      },
+      "package": "com.okay575.pricedrop",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "pricedrop",
+              "host": "product"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro"
@@ -22,6 +37,9 @@
     "plugins": [
       "expo-router",
       "expo-sqlite"
-    ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

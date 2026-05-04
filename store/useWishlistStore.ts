@@ -1,7 +1,5 @@
 import { create } from 'zustand';
-import { supabase } from '../services/supabase';
-import { CircularBuffer } from '../algorithms/circularBuffer';
-import { detectPriceDrop } from '../algorithms/zScoreDetector';
+import { saveToWishlist, removeFromWishlistDb, getWishlistFromDb } from '../database/localDb';
 
 export interface Product {
   id: string;
@@ -19,10 +17,14 @@ export interface Alert {
   newPrice: number;
 }
 
+import { CircularBuffer } from '../algorithms/circularBuffer';
+import { detectPriceDrop } from '../algorithms/zScoreDetector';
+
 interface WishlistState {
   wishlist: Product[];
   alerts: Alert[];
   priceBuffers: Record<string, CircularBuffer>;
+  loadWishlist: () => void;
   addToWishlist: (product: Product) => void;
   removeFromWishlist: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
@@ -35,10 +37,21 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
   alerts: [],
   priceBuffers: {},
 
+  loadWishlist: () => {
+    const saved = getWishlistFromDb() as Product[];
+    const buffers: Record<string, CircularBuffer> = {};
+    saved.forEach(p => {
+      const buf = new CircularBuffer(10);
+      buf.push(p.current_price);
+      buffers[p.id] = buf;
+    });
+    set({ wishlist: saved, priceBuffers: buffers });
+  },
+
   addToWishlist: (product) => {
     const { wishlist, priceBuffers } = get();
     if (!wishlist.find(p => p.id === product.id)) {
-      // Create a circular buffer for this product
+      saveToWishlist(product);
       const buffer = new CircularBuffer(10);
       buffer.push(product.current_price);
       set({
@@ -49,6 +62,7 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
   },
 
   removeFromWishlist: (productId) => {
+    removeFromWishlistDb(productId);
     set(state => ({
       wishlist: state.wishlist.filter(p => p.id !== productId),
     }));
@@ -77,7 +91,6 @@ export const useWishlistStore = create<WishlistState>((set, get) => ({
       set({ alerts: [...alerts, newAlert] });
     }
 
-    // Push new price into buffer
     buffer.push(product.current_price);
   },
 
